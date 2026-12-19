@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main, master]
+  push:
+    branches:
+      - 'feature/**'
+      - 'bugfix/**'
+      - develop
+      - main
+      - master
+
+jobs:
+  api:
+    name: API (apps/api)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mercado
+          POSTGRES_PASSWORD: mercado
+          POSTGRES_DB: lista_mercado_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mercado"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_NAME: lista_mercado_test
+      DB_NAME_TEST: lista_mercado_test
+      DB_USER: mercado
+      DB_PASSWORD: mercado
+      FUSO_HORARIO_NEGOCIO: America/Sao_Paulo
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configurar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Testes unitários
+        run: npm test
+      - name: Migrations no banco de teste
+        run: npm run db:migrate:test
+      - name: Testes e2e
+        run: npm run test:e2e
+      - name: Build
+        run: npm run build
+
+  web:
+    name: Web (apps/web)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Verificar existência de apps/web
+        id: existencia
+        run: |
+          if [ -f apps/web/package.json ]; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+            echo "apps/web ainda não existe neste branch; job ignorado."
+          fi
+      - name: Configurar Node
+        if: steps.existencia.outputs.existe == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Instalar dependências
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm ci
+      - name: Formato (Prettier)
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm run format:check
+      - name: Lint
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm run lint
+      - name: Testes
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm test
+      - name: Build
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm run build

@@ -1,0 +1,9 @@
+'use strict';
+
+const caminho = require('node:path');
+
+module.exports = {
+  config: caminho.resolve('database', 'config.js'),
+  'migrations-path': caminho.resolve('database', 'migrations'),
+  'seeders-path': caminho.resolve('database', 'seeders'),
+};
