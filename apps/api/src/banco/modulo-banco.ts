@@ -11,10 +11,10 @@ export function selecionarNomeBanco(
   return ambiente === AMBIENTE_TESTE ? nomeBancoTeste : (nomeBancoPadrao ?? '');
 }
 
-export const BancoModule = SequelizeModule.forRootAsync({
-  imports: [ConfigModule],
-  inject: [ConfigService],
-  useFactory: (config: ConfigService<VariaveisAmbiente, true>) => ({
+export function fabricaOpcoesBanco(
+  config: ConfigService<VariaveisAmbiente, true>,
+) {
+  return {
     dialect: 'postgres' as const,
     host: config.get('DB_HOST', { infer: true }),
     port: config.get('DB_PORT', { infer: true }),
@@ -29,5 +29,11 @@ export const BancoModule = SequelizeModule.forRootAsync({
     logging: false,
     retryAttempts: 5,
     retryDelay: 3000,
-  }),
+  };
+}
+
+export const BancoModule = SequelizeModule.forRootAsync({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: fabricaOpcoesBanco,
 });

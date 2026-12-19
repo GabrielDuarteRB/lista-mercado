@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,9 +20,7 @@ describe('ambiente test do sequelize-cli (database/config.js)', () => {
   const nomeBancoOriginal = process.env.DB_NAME;
   const nomeBancoTesteOriginal = process.env.DB_NAME_TEST;
   const diretorioOriginal = process.cwd();
-  const diretorioSemEnv = mkdirSync(join(tmpdir(), 'lista-mercado-sem-env/'), {
-    recursive: true,
-  });
+  const diretorioSemEnv = mkdtempSync(join(tmpdir(), 'lista-mercado-sem-env-'));
 
   beforeAll(() => {
     process.chdir(diretorioSemEnv);
