@@ -76,7 +76,7 @@ cd apps/api && npm run db:create:test
 # ou, direto no container: docker compose exec postgres createdb -U mercado lista_mercado_test
 ```
 
-Erros de "already exists" nesses comandos significam que o banco já está criado e podem ser ignorados. O nome do banco de teste pode ser trocado por `DB_NAME_TEST` no `.env` (compose, migrations de teste e criação manual usam o mesmo valor).
+Erros de "already exists" nesses comandos significam que o banco já está criado e podem ser ignorados. O nome do banco de teste pode ser trocado por `DB_NAME_TEST` no `.env`; compose, migrations de teste, criação manual e testes e2e usam todos o mesmo banco configurado — não é preciso apontar `DB_NAME` para o e2e.
 
 ## Fluxo de branches
 
