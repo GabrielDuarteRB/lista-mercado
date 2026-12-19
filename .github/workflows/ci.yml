@@ -90,6 +90,10 @@ jobs:
         if: steps.existencia.outputs.existe == 'true'
         working-directory: apps/web
         run: npm ci
+      - name: Formato (Prettier)
+        if: steps.existencia.outputs.existe == 'true'
+        working-directory: apps/web
+        run: npm run format:check
       - name: Lint
         if: steps.existencia.outputs.existe == 'true'
         working-directory: apps/web
