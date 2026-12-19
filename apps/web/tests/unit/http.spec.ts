@@ -6,8 +6,16 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { http, registrarInterceptadorAuth } from '@/api/http'
+import { API_ENDPOINTS } from '@/api/endpoints'
 import { MENSAGENS } from '@/constants/mensagens'
-import type { ErroApi } from '@/types/api'
+
+/** Rotas que não disparam renovação de sessão em 401 (fonte única: endpoints do app). */
+const CAMINHOS_SEM_RENOVACAO: string[] = [
+  API_ENDPOINTS.auth.login,
+  API_ENDPOINTS.auth.cadastro,
+  API_ENDPOINTS.auth.refresh,
+  API_ENDPOINTS.auth.logout,
+]
 
 interface RespostaSimulada {
   status: number
@@ -115,22 +123,18 @@ describe('interceptador de autenticação', () => {
     expect(dependencias.irParaLogin).toHaveBeenCalledTimes(1)
   })
 
-  it('não tenta renovar nas rotas de login, cadastro, refresh e logout', async () => {
-    const erro: ErroApi = {
-      statusCode: 401,
-      code: 'CREDENCIAIS_INVALIDAS',
-      message: 'E-mail ou senha inválidos.',
-    }
-    const fila: RespostaSimulada[] = [{ status: 401, dados: erro }]
-    const dependencias = criarDependencias(true)
-    const instancia = criarInstancia(fila, dependencias)
+  it.each(CAMINHOS_SEM_RENOVACAO)(
+    'não tenta renovar a sessão nem leva ao login em 401 na rota %s',
+    async (caminho: string) => {
+      const fila: RespostaSimulada[] = [{ status: 401 }]
+      const dependencias = criarDependencias(true)
+      const instancia = criarInstancia(fila, dependencias)
 
-    await expect(
-      instancia.post('/auth/login', { email: 'ana@exemplo.com', senha: '123456' }),
-    ).rejects.toThrow('Erro simulado')
-    expect(dependencias.renovarSessao).not.toHaveBeenCalled()
-    expect(dependencias.irParaLogin).not.toHaveBeenCalled()
-  })
+      await expect(instancia.post(caminho)).rejects.toThrow('Erro simulado')
+      expect(dependencias.renovarSessao).not.toHaveBeenCalled()
+      expect(dependencias.irParaLogin).not.toHaveBeenCalled()
+    },
+  )
 
   it('avisa falta de permissão quando recebe 403', async () => {
     const fila: RespostaSimulada[] = [{ status: 403 }]
