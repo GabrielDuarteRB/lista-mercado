@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lista-mercado-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-mercado}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mercado}
+      POSTGRES_DB: ${DB_NAME:-lista_mercado}
+    ports:
+      - '${DB_PORT:-5432}:5432'
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${DB_USER:-mercado} -d ${DB_NAME:-lista_mercado}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+    container_name: lista-mercado-api
+    command: sh -c 'npx sequelize-cli db:migrate && node dist/main.js'
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      FUSO_HORARIO_NEGOCIO: ${FUSO_HORARIO_NEGOCIO:-America/Sao_Paulo}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-lista_mercado}
+      DB_USER: ${DB_USER:-mercado}
+      DB_PASSWORD: ${DB_PASSWORD:-mercado}
+    ports:
+      - '${PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '-', 'http://localhost:3000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+# O serviço do frontend (apps/web) será adicionado ao compose pela equipe de
+# frontend, apontando o build para ./apps/web.
+
+volumes:
+  dados-postgres:

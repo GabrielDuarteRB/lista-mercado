@@ -1,0 +1,123 @@
+# Lista Mercado
+
+Backend do Lista Mercado: listas de compras de mercado em grupos, produto web responsivo (uso principal no celular, dentro do mercado).
+
+Stack: NestJS (TypeScript), Sequelize, PostgreSQL, Docker, Jest e GitHub Actions. Fuso de negócio: `America/Sao_Paulo` (decisão D-13).
+
+## Estrutura
+
+```
+apps/
+  api/                  # API NestJS (TypeScript) + Sequelize + PostgreSQL
+  api/database/         # migrations e seeders (sequelize-cli)
+  web/                  # frontend Vue 3 + PrimeVue v4 (equipe de frontend)
+.github/workflows/ci.yml # CI (GitHub Actions)
+docker-compose.yml      # ambiente local
+.env.example            # placeholders de configuração
+```
+
+## Subir o ambiente local
+
+Pré-requisitos: Docker (com o plugin compose). Para desenvolver sem Docker, Node.js 22+.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- API em `http://localhost:3000`; health check em `http://localhost:3000/health` (responde 200 quando o banco está acessível).
+- PostgreSQL em `localhost:5432` (usuário, senha e banco do `.env`).
+- As migrations rodam automaticamente quando a API inicia (`npx sequelize-cli db:migrate` no comando do container).
+- Parar: `docker compose down`. Apagar também os dados do banco (volume `dados-postgres`): `docker compose down -v`.
+
+> O serviço do frontend (`apps/web`) entra no compose quando a equipe de frontend adicionar o app.
+
+## Desenvolvimento da API sem Docker
+
+```bash
+cd apps/api
+npm install
+npm run start:dev   # http://localhost:3000
+```
+
+Migrations (precisam de um PostgreSQL ativo, por exemplo `docker compose up -d postgres`):
+
+```bash
+npm run db:migrate          # ambiente development
+npm run db:migrate:undo     # desfaz a última migration
+npm run db:migrate:test     # ambiente test
+```
+
+## Lint e testes
+
+```bash
+cd apps/api
+npm run lint       # ESLint + Prettier
+npm run lint:fix   # corrige o que for automático
+npm test           # testes unitários (não precisam de banco)
+npm run test:e2e   # testes e2e (supertest); precisam de PostgreSQL
+npm run build      # build de produção
+```
+
+Para o e2e local, use um banco de teste (ex.: `lista_mercado_test`):
+
+```bash
+docker compose up -d postgres
+cd apps/api
+DB_NAME=lista_mercado_test npm run db:migrate
+DB_NAME=lista_mercado_test npm run test:e2e
+```
+
+## Fluxo de branches
+
+- `feature/**` e `bugfix/**` abrem PR para `develop`.
+- `develop` abre PR para `main`.
+- Nunca comite direto em `develop` ou `main`.
+
+## Segredos e configuração
+
+Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado (coberto pelo `.gitignore`).
+
+| Variável | Obrigatória | Padrão | Descrição |
+| --- | --- | --- | --- |
+| `NODE_ENV` | não | `development` | `development`, `test` ou `production` |
+| `PORT` | não | `3000` | porta da API |
+| `FUSO_HORARIO_NEGOCIO` | não | `America/Sao_Paulo` | fuso das regras de negócio com data |
+| `CORS_ORIGINS` | não | `http://localhost:5173` | origens permitidas, separadas por vírgula |
+| `COOKIE_SAMESITE` | não | `lax` | `lax`, `strict` ou `none` |
+| `COOKIE_SECURE` | não | `false` | `true` em produção |
+| `DB_HOST` | sim | — | host do PostgreSQL |
+| `DB_PORT` | não | `5432` | porta do PostgreSQL |
+| `DB_NAME` | sim | — | nome do banco |
+| `DB_USER` | sim | — | usuário do banco |
+| `DB_PASSWORD` | sim | — | senha do banco |
+| `CONVITE_TOKEN_KEYS` | não | — | chaves de cifragem de convites por versão (T-02) |
+| `CONVITE_TOKEN_KEY_ATUAL` | não | — | versão da chave usada para cifrar novos convites |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | não | — | envio de convites por e-mail |
+
+### Cookies e CORS por ambiente
+
+- Mesmo site ou subdomínios do mesmo domínio: `COOKIE_SAMESITE=lax`.
+- Domínios diferentes: `COOKIE_SAMESITE=none` + `COOKIE_SECURE=true` + allowlist exata em `CORS_ORIGINS` + credenciais habilitadas.
+
+### Runbook: rotação da chave de convites
+
+Rotação manual (sem automação no CI):
+
+1. Adicione a nova versão da chave em `CONVITE_TOKEN_KEYS` e aponte `CONVITE_TOKEN_KEY_ATUAL` para ela.
+2. Rode `npm run convites:recifrar` em `apps/api` até terminar sem erros (script entregue na T-02).
+3. Só então remova a chave antiga do ambiente.
+
+## CI
+
+`.github/workflows/ci.yml` roda em PRs para `develop`/`main`/`master` e em pushes para `feature/**`, `bugfix/**`, `develop`, `main` e `master`:
+
+- job `api`: instalação, lint, testes unitários, migrations no banco de teste (container de serviço PostgreSQL + `sequelize-cli db:migrate`), testes e2e e build de `apps/api`.
+- job `web`: liga automaticamente quando `apps/web` existir (instalação, lint, testes e build).
+
+## Padrões de código
+
+- Erros em formato único `{ statusCode, code, message }` (com `campos` por campo em erros de validação), mensagens em PT-BR centralizadas em `MENSAGENS_ERRO`; erros de domínio via `ExcecaoNegocio`.
+- Portas/interfaces para repositórios e integrações com tokens de DI tipados (`criarTokenDI`); controllers finos; regras em services.
+- Datas gravadas como `timestamptz`; regras de negócio com data usam `FUSO_HORARIO_NEGOCIO`.
+- Sem `any`; prefira `unknown` com type guard. Rotas, códigos e constantes centralizados, sem magic strings.
