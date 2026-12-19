@@ -130,9 +130,19 @@ jobs:
           done
           echo 'API não ficou saudável a tempo'
           exit 1
+      - name: Aguardar o frontend responder
+        run: |
+          for tentativa in $(seq 1 30); do
+            if curl -sf http://localhost:5173/ > "$RUNNER_TEMP/index.html"; then
+              echo 'Frontend respondeu'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Frontend não respondeu a tempo'
+          exit 1
       - name: Verificar resposta do frontend
         run: |
-          curl -sf http://localhost:5173/ > "$RUNNER_TEMP/index.html"
           grep -q '<title>Lista Mercado</title>' "$RUNNER_TEMP/index.html"
           echo 'Frontend respondeu com a página esperada em http://localhost:5173'
       - name: Verificar o proxy /api (nginx para a API)
