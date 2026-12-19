@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Sequelize } from 'sequelize-typescript';
 import request from 'supertest';
@@ -35,9 +36,10 @@ describe('Saúde (e2e)', () => {
 
   it('a API conecta no banco de teste isolado (DB_NAME_TEST)', () => {
     const sequelize = app.get(Sequelize, { strict: false });
-    expect(sequelize.getDatabaseName()).toBe(
-      process.env.DB_NAME_TEST ?? 'lista_mercado_test',
-    );
+    const config = app.get(ConfigService, { strict: false });
+    const bancoEsperado =
+      config.get<string>('DB_NAME_TEST') ?? 'lista_mercado_test';
+    expect(sequelize.getDatabaseName()).toBe(bancoEsperado);
   });
 
   it('GET /health responde 200 com o banco acessível', () =>

@@ -1,4 +1,7 @@
+import { mkdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 interface ConfigBanco {
   database: string;
@@ -6,21 +9,37 @@ interface ConfigBanco {
 
 type ConfigCli = Record<string, ConfigBanco>;
 
+const requerir = createRequire(__filename);
+
 function carregarConfigCli(): ConfigCli {
   jest.resetModules();
-  const requerir = createRequire(__filename);
   return requerir('../database/config.js') as ConfigCli;
 }
 
 describe('ambiente test do sequelize-cli (database/config.js)', () => {
   const nomeBancoOriginal = process.env.DB_NAME;
+  const nomeBancoTesteOriginal = process.env.DB_NAME_TEST;
+  const diretorioOriginal = process.cwd();
+  const diretorioSemEnv = mkdirSync(join(tmpdir(), 'lista-mercado-sem-env/'), {
+    recursive: true,
+  });
 
-  afterEach(() => {
-    delete process.env.DB_NAME_TEST;
+  beforeAll(() => {
+    process.chdir(diretorioSemEnv);
+  });
+
+  afterAll(() => {
+    process.chdir(diretorioOriginal);
+    rmSync(diretorioSemEnv, { recursive: true, force: true });
     if (nomeBancoOriginal === undefined) {
       delete process.env.DB_NAME;
     } else {
       process.env.DB_NAME = nomeBancoOriginal;
+    }
+    if (nomeBancoTesteOriginal === undefined) {
+      delete process.env.DB_NAME_TEST;
+    } else {
+      process.env.DB_NAME_TEST = nomeBancoTesteOriginal;
     }
     jest.resetModules();
   });
