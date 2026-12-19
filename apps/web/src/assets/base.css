@@ -1,0 +1,105 @@
+/* Base visual do app, usando os design tokens do PrimeVue onde possível. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background: var(--p-surface-100, #f4f6f5);
+  color: var(--p-text-color, #1f2937);
+}
+
+a {
+  color: var(--p-primary-color, #10b981);
+}
+
+/* Cartões usados pelas telas */
+.cartao {
+  background: var(--p-content-background, #ffffff);
+  border: 1px solid var(--p-content-border-color, #e5e7eb);
+  border-radius: var(--p-content-border-radius, 12px);
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+.cartao + .cartao {
+  margin-top: 1rem;
+}
+
+.cartao__titulo {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.cartao__ajuda {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color, #6b7280);
+}
+
+/* Telas de login/cadastro */
+.auth-area {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  gap: 1rem;
+}
+
+.auth-area__marca {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--p-primary-color, #10b981);
+}
+
+.auth-cartao {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.auth-cartao__titulo {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.auth-cartao__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-cartao__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.auth-cartao__campo label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.auth-cartao__alternativa {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-area__rodape {
+  font-size: 0.8rem;
+  color: var(--p-text-muted-color, #6b7280);
+}
