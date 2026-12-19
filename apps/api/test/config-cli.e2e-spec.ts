@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,9 +26,7 @@ describe('ambiente test do sequelize-cli (database/config.js)', () => {
     process.chdir(diretorioSemEnv);
   });
 
-  afterAll(() => {
-    process.chdir(diretorioOriginal);
-    rmSync(diretorioSemEnv, { recursive: true, force: true });
+  afterEach(() => {
     if (nomeBancoOriginal === undefined) {
       delete process.env.DB_NAME;
     } else {
@@ -39,6 +37,11 @@ describe('ambiente test do sequelize-cli (database/config.js)', () => {
     } else {
       process.env.DB_NAME_TEST = nomeBancoTesteOriginal;
     }
+  });
+
+  afterAll(() => {
+    process.chdir(diretorioOriginal);
+    rmSync(diretorioSemEnv, { recursive: true, force: true });
     jest.resetModules();
   });
 
@@ -56,5 +59,20 @@ describe('ambiente test do sequelize-cli (database/config.js)', () => {
     const config = carregarConfigCli();
     expect(config.test.database).toBe('banco_de_teste_custom');
     expect(config.development.database).not.toBe('banco_de_teste_custom');
+  });
+
+  it('usa DB_NAME_TEST customizado definido no .env', () => {
+    delete process.env.DB_NAME_TEST;
+    delete process.env.DB_NAME;
+    const caminhoEnv = join(diretorioSemEnv, '.env');
+    writeFileSync(caminhoEnv, 'DB_NAME_TEST=banco_do_arquivo\n');
+    try {
+      const config = carregarConfigCli();
+      expect(config.test.database).toBe('banco_do_arquivo');
+      expect(config.development.database).toBe('lista_mercado');
+      expect(config.test.database).not.toBe(config.development.database);
+    } finally {
+      rmSync(caminhoEnv, { force: true });
+    }
   });
 });
