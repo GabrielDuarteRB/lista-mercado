@@ -1,6 +1,6 @@
 import { validarVariaveisAmbiente } from './variaveis-ambiente';
 
-const CONFIG_BASE = {
+const CONFIG_BASE: Record<string, unknown> = {
   DB_HOST: 'localhost',
   DB_USER: 'mercado',
   DB_PASSWORD: 'senha',
@@ -16,6 +16,7 @@ describe('validarVariaveisAmbiente', () => {
     expect(variaveis.CORS_ORIGINS).toBe('http://localhost:5173');
     expect(variaveis.COOKIE_SAMESITE).toBe('lax');
     expect(variaveis.COOKIE_SECURE).toBe('false');
+    expect(variaveis.DB_NAME_TEST).toBe('lista_mercado_test');
   });
 
   it('converte strings numéricas vindas do ambiente', () => {
@@ -30,6 +31,23 @@ describe('validarVariaveisAmbiente', () => {
 
   it('falha listando as variáveis obrigatórias ausentes', () => {
     expect(() => validarVariaveisAmbiente({ PORT: 3000 })).toThrow(/DB_HOST/);
+  });
+
+  it('exige DB_NAME fora do ambiente de teste', () => {
+    const semNomeBanco = { ...CONFIG_BASE };
+    delete semNomeBanco.DB_NAME;
+    expect(() => validarVariaveisAmbiente(semNomeBanco)).toThrow(/DB_NAME/);
+  });
+
+  it('aceita DB_NAME ausente no ambiente de teste', () => {
+    const semNomeBanco = { ...CONFIG_BASE };
+    delete semNomeBanco.DB_NAME;
+    const variaveis = validarVariaveisAmbiente({
+      ...semNomeBanco,
+      NODE_ENV: 'test',
+    });
+    expect(variaveis.DB_NAME).toBeUndefined();
+    expect(variaveis.DB_NAME_TEST).toBe('lista_mercado_test');
   });
 
   describe.each(['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'])(

@@ -1,6 +1,15 @@
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
+import { AMBIENTE_TESTE } from '../configuracao/variaveis-ambiente';
 import type { VariaveisAmbiente } from '../configuracao/variaveis-ambiente';
+
+export function selecionarNomeBanco(
+  ambiente: VariaveisAmbiente['NODE_ENV'],
+  nomeBancoPadrao: string | undefined,
+  nomeBancoTeste: string,
+): string {
+  return ambiente === AMBIENTE_TESTE ? nomeBancoTeste : (nomeBancoPadrao ?? '');
+}
 
 export const BancoModule = SequelizeModule.forRootAsync({
   imports: [ConfigModule],
@@ -11,7 +20,11 @@ export const BancoModule = SequelizeModule.forRootAsync({
     port: config.get('DB_PORT', { infer: true }),
     username: config.get('DB_USER', { infer: true }),
     password: config.get('DB_PASSWORD', { infer: true }),
-    database: config.get('DB_NAME', { infer: true }),
+    database: selecionarNomeBanco(
+      config.get('NODE_ENV', { infer: true }),
+      config.get('DB_NAME', { infer: true }),
+      config.get('DB_NAME_TEST', { infer: true }),
+    ),
     synchronize: false,
     logging: false,
     retryAttempts: 5,

@@ -15,6 +15,7 @@ import {
 
 export const AMBIENTES = ['development', 'test', 'production'] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
+export const AMBIENTE_TESTE: Ambiente = 'test';
 export type MesmoSiteCookie = 'lax' | 'strict' | 'none';
 
 @ValidatorConstraint({ name: 'fusoHorarioValido', async: false })
@@ -71,7 +72,12 @@ export class VariaveisAmbiente {
 
   @IsString()
   @IsNotEmpty()
-  DB_NAME!: string;
+  @IsOptional()
+  DB_NAME?: string;
+
+  @IsString()
+  @IsOptional()
+  DB_NAME_TEST: string = 'lista_mercado_test';
 
   @IsString()
   @IsOptional()
@@ -130,6 +136,11 @@ export function validarVariaveisAmbiente(
       .map((erro) => Object.values(erro.constraints ?? {}).join(', '))
       .join('; ');
     throw new Error(`Configuração de ambiente inválida: ${detalhes}`);
+  }
+  if (variaveis.NODE_ENV !== AMBIENTE_TESTE && !variaveis.DB_NAME) {
+    throw new Error(
+      'Configuração de ambiente inválida: DB_NAME é obrigatória fora do ambiente de teste',
+    );
   }
   return variaveis;
 }

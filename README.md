@@ -60,13 +60,13 @@ npm run test:e2e   # testes e2e (supertest); precisam de PostgreSQL
 npm run build      # build de produção
 ```
 
-Para o e2e local, use o banco de teste isolado (`lista_mercado_test` por padrão):
+Para o e2e local, use o banco de teste isolado (`lista_mercado_test` por padrão). Os testes e2e rodam com `NODE_ENV=test`; nesse ambiente a API conecta automaticamente no banco `DB_NAME_TEST`, separado do banco de desenvolvimento (`DB_NAME`), sem precisar apontar variável nenhuma:
 
 ```bash
 docker compose up -d postgres   # cria lista_mercado e lista_mercado_test na primeira subida
 cd apps/api
 npm run db:migrate:test          # migrations no banco de teste (DB_NAME_TEST)
-DB_NAME=lista_mercado_test npm run test:e2e
+npm run test:e2e                 # NODE_ENV=test forçado; conecta no banco de teste
 ```
 
 **Criação do banco de teste**: na primeira subida do Postgres (volume novo), o script `docker/postgres-init/01-criar-banco-teste.sh` cria `lista_mercado_test` automaticamente. Se o volume já existia de antes (o script de init não roda de novo), crie manualmente:
@@ -99,7 +99,7 @@ Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado 
 | `DB_HOST` | sim | — | host do PostgreSQL |
 | `DB_PORT` | não | `5432` | porta do PostgreSQL |
 | `DB_NAME` | sim | — | nome do banco |
-| `DB_NAME_TEST` | não | `lista_mercado_test` | banco isolado para migrations/e2e de teste |
+| `DB_NAME_TEST` | não | `lista_mercado_test` | banco isolado usado pela API e migrations quando `NODE_ENV=test` |
 | `DB_USER` | sim | — | usuário do banco |
 | `DB_PASSWORD` | sim | — | senha do banco |
 | `CONVITE_TOKEN_KEYS` | não | — | chaves de cifragem de convites por versão (T-02) |
