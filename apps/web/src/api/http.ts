@@ -29,26 +29,31 @@ export interface DependenciasInterceptadorAuth {
   notificarSemPermissao: (mensagem: string) => void
 }
 
-const CAMINHOS_AUTH: readonly string[] = [
+/**
+ * Rotas que não disparam renovação de sessão em caso de 401:
+ * login/cadastro devolvem 401 de credenciais e refresh/logout encerram a sessão.
+ * O GET /auth/me, ao contrário, tenta renovação — a sessão pode só ter expirado.
+ */
+const CAMINHOS_SEM_RENOVACAO: readonly string[] = [
   API_ENDPOINTS.auth.cadastro,
   API_ENDPOINTS.auth.login,
   API_ENDPOINTS.auth.refresh,
   API_ENDPOINTS.auth.logout,
-  API_ENDPOINTS.auth.me,
 ]
 
-function ehRotaAutenticacao(url: string | undefined): boolean {
+function ehRotaSemRenovacao(url: string | undefined): boolean {
   if (url === undefined) {
     return false
   }
-  return CAMINHOS_AUTH.some((caminho) => url.includes(caminho))
+  return CAMINHOS_SEM_RENOVACAO.some((caminho) => url.includes(caminho))
 }
 
 /**
  * Registra o interceptador de autenticação (T-01):
  * - 401: tenta renovar a sessão uma vez e repete a requisição; se não der, leva ao login.
+ *   Vale também para GET /auth/me (sessão pode só ter expirado).
  * - 403: mostra aviso de permissão.
- * Rotas de autenticação (ex.: login com credenciais erradas) não disparam renovação.
+ * Login/cadastro/refresh/logout não disparam renovação.
  */
 export function registrarInterceptadorAuth(
   instancia: AxiosInstance,
@@ -65,7 +70,7 @@ export function registrarInterceptadorAuth(
         return Promise.reject(erro)
       }
 
-      if (status === 401 && config !== undefined && !ehRotaAutenticacao(config.url)) {
+      if (status === 401 && config !== undefined && !ehRotaSemRenovacao(config.url)) {
         if (config._renovadaAposRefresh === true) {
           dependencias.irParaLogin()
           return Promise.reject(erro)

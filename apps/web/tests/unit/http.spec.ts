@@ -81,6 +81,21 @@ describe('interceptador de autenticação', () => {
     expect(dependencias.irParaLogin).not.toHaveBeenCalled()
   })
 
+  it('tenta renovar a sessão e repete a requisição quando /auth/me recebe 401', async () => {
+    const fila: RespostaSimulada[] = [
+      { status: 401 },
+      { status: 200, dados: { usuario: { id: '1' } } },
+    ]
+    const dependencias = criarDependencias(true)
+    const instancia = criarInstancia(fila, dependencias)
+
+    const resposta = await instancia.get('/auth/me')
+
+    expect(resposta.status).toBe(200)
+    expect(dependencias.renovarSessao).toHaveBeenCalledTimes(1)
+    expect(dependencias.irParaLogin).not.toHaveBeenCalled()
+  })
+
   it('leva ao login quando a renovação falha', async () => {
     const fila: RespostaSimulada[] = [{ status: 401 }]
     const dependencias = criarDependencias(false)
@@ -100,7 +115,7 @@ describe('interceptador de autenticação', () => {
     expect(dependencias.irParaLogin).toHaveBeenCalledTimes(1)
   })
 
-  it('não tenta renovar em rotas de autenticação', async () => {
+  it('não tenta renovar nas rotas de login, cadastro, refresh e logout', async () => {
     const erro: ErroApi = {
       statusCode: 401,
       code: 'CREDENCIAIS_INVALIDAS',

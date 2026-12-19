@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { MENSAGENS, SENHA_MINIMA_CARACTERES } from '@/constants/mensagens'
 import { emailValido } from '@/utils/validacao'
+import { queryRetorno } from '@/utils/roteamento'
 
 interface FormularioCadastro {
   nome: string
@@ -18,6 +20,8 @@ interface ErrosCadastro {
   email: string | null
   senha: string | null
 }
+
+const rota = useRoute()
 
 const formulario = reactive<FormularioCadastro>({ nome: '', email: '', senha: '' })
 const erros = reactive<ErrosCadastro>({ nome: null, email: null, senha: null })
@@ -49,7 +53,7 @@ function criarConta(): void {
   if (!validarFormulario()) {
     return
   }
-  // TODO(US-01): chamar POST /auth/cadastro quando o contrato for congelado.
+  // TODO(US-01): integrar POST /auth/cadastro (contrato v1 congelado).
   formularioValido.value = true
 }
 </script>
@@ -65,7 +69,7 @@ function criarConta(): void {
           v-model="formulario.nome"
           autocomplete="name"
           :invalid="erros.nome !== null"
-          :aria-invalid="erros.nome !== null"
+          :aria-invalid="erros.nome !== null || undefined"
           aria-describedby="erro-nome"
         />
         <Message
@@ -87,7 +91,7 @@ function criarConta(): void {
           type="email"
           autocomplete="email"
           :invalid="erros.email !== null"
-          :aria-invalid="erros.email !== null"
+          :aria-invalid="erros.email !== null || undefined"
           aria-describedby="erro-email-cadastro"
         />
         <Message
@@ -107,10 +111,12 @@ function criarConta(): void {
           input-id="senha-cadastro"
           v-model="formulario.senha"
           toggle-mask
-          autocomplete="new-password"
           :invalid="erros.senha !== null"
-          :aria-invalid="erros.senha !== null"
-          aria-describedby="erro-senha-cadastro"
+          :input-props="{
+            autocomplete: 'new-password',
+            'aria-invalid': erros.senha !== null || undefined,
+            'aria-describedby': erros.senha !== null ? 'erro-senha-cadastro' : undefined,
+          }"
           fluid
         />
         <Message
@@ -131,7 +137,8 @@ function criarConta(): void {
       {{ MENSAGENS.telas.integracaoPendente }}
     </Message>
     <p class="auth-cartao__alternativa">
-      Já tem conta? <RouterLink to="/entrar">Entre</RouterLink>
+      Já tem conta?
+      <RouterLink :to="{ name: 'entrar', query: queryRetorno(rota) }">Entre</RouterLink>
     </p>
   </section>
 </template>

@@ -16,6 +16,7 @@ declare module 'vue-router' {
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    { path: '/', redirect: { name: 'entrar' } },
     {
       path: '/',
       component: PublicLayout,
@@ -30,7 +31,6 @@ const router = createRouter({
       meta: { exigeAutenticacao: true },
       children: [{ path: '', name: 'inicio', component: HomeView }],
     },
-    { path: '/', redirect: { name: 'entrar' } },
     { path: '/:pathMatch(.*)*', name: 'nao-encontrada', component: NaoEncontradaView },
   ],
 })

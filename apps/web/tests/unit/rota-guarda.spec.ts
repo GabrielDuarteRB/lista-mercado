@@ -7,6 +7,12 @@ beforeEach(() => {
 })
 
 describe('guarda de rotas', () => {
+  it('redireciona a raiz para a tela de entrar', async () => {
+    await router.push('/')
+
+    expect(router.currentRoute.value.name).toBe('entrar')
+  })
+
   it('leva ao login guardando a URL de retorno quando não há sessão', async () => {
     await router.push('/app')
 

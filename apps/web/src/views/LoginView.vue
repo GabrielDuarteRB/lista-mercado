@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { MENSAGENS } from '@/constants/mensagens'
+import { queryRetorno } from '@/utils/roteamento'
 
 interface FormularioLogin {
   email: string
@@ -15,6 +17,8 @@ interface ErrosLogin {
   email: string | null
   senha: string | null
 }
+
+const rota = useRoute()
 
 const formulario = reactive<FormularioLogin>({ email: '', senha: '' })
 const erros = reactive<ErrosLogin>({ email: null, senha: null })
@@ -31,7 +35,7 @@ function entrar(): void {
   if (!validarFormulario()) {
     return
   }
-  // TODO(US-02): chamar POST /auth/login e navegar para a URL de retorno quando o contrato for congelado.
+  // TODO(US-02): integrar POST /auth/login (contrato v1 congelado) e navegar para a URL de retorno.
   formularioValido.value = true
 }
 </script>
@@ -48,7 +52,7 @@ function entrar(): void {
           type="email"
           autocomplete="email"
           :invalid="erros.email !== null"
-          :aria-invalid="erros.email !== null"
+          :aria-invalid="erros.email !== null || undefined"
           aria-describedby="erro-email"
         />
         <Message
@@ -69,10 +73,12 @@ function entrar(): void {
           v-model="formulario.senha"
           :feedback="false"
           toggle-mask
-          autocomplete="current-password"
           :invalid="erros.senha !== null"
-          :aria-invalid="erros.senha !== null"
-          aria-describedby="erro-senha"
+          :input-props="{
+            autocomplete: 'current-password',
+            'aria-invalid': erros.senha !== null || undefined,
+            'aria-describedby': erros.senha !== null ? 'erro-senha' : undefined,
+          }"
           fluid
         />
         <Message
@@ -92,7 +98,8 @@ function entrar(): void {
       {{ MENSAGENS.telas.integracaoPendente }}
     </Message>
     <p class="auth-cartao__alternativa">
-      Não tem conta? <RouterLink to="/cadastro">Cadastre-se</RouterLink>
+      Não tem conta?
+      <RouterLink :to="{ name: 'cadastro', query: queryRetorno(rota) }">Cadastre-se</RouterLink>
     </p>
   </section>
 </template>
