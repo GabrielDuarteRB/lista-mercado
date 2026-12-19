@@ -32,6 +32,17 @@ describe('validarVariaveisAmbiente', () => {
     expect(() => validarVariaveisAmbiente({ PORT: 3000 })).toThrow(/DB_HOST/);
   });
 
+  describe.each(['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'])(
+    'campo obrigatório %s',
+    (campo) => {
+      it('rejeita valor vazio', () => {
+        expect(() =>
+          validarVariaveisAmbiente({ ...CONFIG_BASE, [campo]: '' }),
+        ).toThrow(new RegExp(campo));
+      });
+    },
+  );
+
   it('rejeita ambiente desconhecido', () => {
     expect(() =>
       validarVariaveisAmbiente({ ...CONFIG_BASE, NODE_ENV: 'staging' }),
@@ -42,5 +53,40 @@ describe('validarVariaveisAmbiente', () => {
     expect(() =>
       validarVariaveisAmbiente({ ...CONFIG_BASE, COOKIE_SAMESITE: 'solto' }),
     ).toThrow(/COOKIE_SAMESITE/);
+  });
+
+  it('limita PORT à faixa 1 a 65535', () => {
+    expect(() => validarVariaveisAmbiente({ ...CONFIG_BASE, PORT: 0 })).toThrow(
+      /PORT/,
+    );
+    expect(() =>
+      validarVariaveisAmbiente({ ...CONFIG_BASE, PORT: 65536 }),
+    ).toThrow(/PORT/);
+    expect(validarVariaveisAmbiente({ ...CONFIG_BASE, PORT: 65535 }).PORT).toBe(
+      65535,
+    );
+  });
+
+  it('limita DB_PORT à faixa 1 a 65535', () => {
+    expect(() =>
+      validarVariaveisAmbiente({ ...CONFIG_BASE, DB_PORT: 99999 }),
+    ).toThrow(/DB_PORT/);
+  });
+
+  it('rejeita fuso horário inválido', () => {
+    expect(() =>
+      validarVariaveisAmbiente({
+        ...CONFIG_BASE,
+        FUSO_HORARIO_NEGOCIO: 'Marte/Olympus',
+      }),
+    ).toThrow(/FUSO_HORARIO_NEGOCIO/);
+  });
+
+  it('aceita fuso horário IANA válido', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      FUSO_HORARIO_NEGOCIO: 'Europe/Warsaw',
+    });
+    expect(variaveis.FUSO_HORARIO_NEGOCIO).toBe('Europe/Warsaw');
   });
 });

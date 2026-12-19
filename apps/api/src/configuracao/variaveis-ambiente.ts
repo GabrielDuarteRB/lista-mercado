@@ -2,15 +2,39 @@ import { plainToInstance } from 'class-transformer';
 import {
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   Min,
+  Validate,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
   validateSync,
 } from 'class-validator';
 
 export const AMBIENTES = ['development', 'test', 'production'] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
 export type MesmoSiteCookie = 'lax' | 'strict' | 'none';
+
+@ValidatorConstraint({ name: 'fusoHorarioValido', async: false })
+export class ValidadorFusoHorario implements ValidatorConstraintInterface {
+  validate(valor: unknown): boolean {
+    if (typeof valor !== 'string') {
+      return false;
+    }
+    try {
+      new Intl.DateTimeFormat('pt-BR', { timeZone: valor });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  defaultMessage(): string {
+    return 'FUSO_HORARIO_NEGOCIO deve ser um fuso horário válido (ex.: America/Sao_Paulo)';
+  }
+}
 
 export class VariaveisAmbiente {
   @IsIn([...AMBIENTES])
@@ -19,28 +43,34 @@ export class VariaveisAmbiente {
 
   @IsInt()
   @Min(1)
+  @Max(65535)
   @IsOptional()
   PORT: number = 3000;
 
-  @IsString()
+  @Validate(ValidadorFusoHorario)
   @IsOptional()
   FUSO_HORARIO_NEGOCIO: string = 'America/Sao_Paulo';
 
   @IsString()
+  @IsNotEmpty()
   DB_HOST!: string;
 
   @IsInt()
   @Min(1)
+  @Max(65535)
   @IsOptional()
   DB_PORT: number = 5432;
 
   @IsString()
+  @IsNotEmpty()
   DB_USER!: string;
 
   @IsString()
+  @IsNotEmpty()
   DB_PASSWORD!: string;
 
   @IsString()
+  @IsNotEmpty()
   DB_NAME!: string;
 
   @IsString()
@@ -69,6 +99,7 @@ export class VariaveisAmbiente {
 
   @IsInt()
   @Min(1)
+  @Max(65535)
   @IsOptional()
   SMTP_PORT: number = 587;
 

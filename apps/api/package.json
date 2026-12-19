@@ -17,6 +17,7 @@
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:test": "sequelize-cli db:migrate --env test",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "db:create:test": "sequelize-cli db:create --env test",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

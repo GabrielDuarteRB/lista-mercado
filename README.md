@@ -43,9 +43,10 @@ npm run start:dev   # http://localhost:3000
 Migrations (precisam de um PostgreSQL ativo, por exemplo `docker compose up -d postgres`):
 
 ```bash
-npm run db:migrate          # ambiente development
+npm run db:migrate          # ambiente development (banco DB_NAME)
 npm run db:migrate:undo     # desfaz a última migration
-npm run db:migrate:test     # ambiente test
+npm run db:migrate:test     # ambiente test (banco DB_NAME_TEST, isolado)
+npm run db:create:test      # cria o banco de teste, se não existir
 ```
 
 ## Lint e testes
@@ -59,14 +60,23 @@ npm run test:e2e   # testes e2e (supertest); precisam de PostgreSQL
 npm run build      # build de produção
 ```
 
-Para o e2e local, use um banco de teste (ex.: `lista_mercado_test`):
+Para o e2e local, use o banco de teste isolado (`lista_mercado_test` por padrão):
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres   # cria lista_mercado e lista_mercado_test na primeira subida
 cd apps/api
-DB_NAME=lista_mercado_test npm run db:migrate
+npm run db:migrate:test          # migrations no banco de teste (DB_NAME_TEST)
 DB_NAME=lista_mercado_test npm run test:e2e
 ```
+
+**Criação do banco de teste**: na primeira subida do Postgres (volume novo), o script `docker/postgres-init/01-criar-banco-teste.sh` cria `lista_mercado_test` automaticamente. Se o volume já existia de antes (o script de init não roda de novo), crie manualmente:
+
+```bash
+cd apps/api && npm run db:create:test
+# ou, direto no container: docker compose exec postgres createdb -U mercado lista_mercado_test
+```
+
+Erros de "already exists" nesses comandos significam que o banco já está criado e podem ser ignorados. O nome do banco de teste pode ser trocado por `DB_NAME_TEST` no `.env` (compose, migrations de teste e criação manual usam o mesmo valor).
 
 ## Fluxo de branches
 
@@ -89,6 +99,7 @@ Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado 
 | `DB_HOST` | sim | — | host do PostgreSQL |
 | `DB_PORT` | não | `5432` | porta do PostgreSQL |
 | `DB_NAME` | sim | — | nome do banco |
+| `DB_NAME_TEST` | não | `lista_mercado_test` | banco isolado para migrations/e2e de teste |
 | `DB_USER` | sim | — | usuário do banco |
 | `DB_PASSWORD` | sim | — | senha do banco |
 | `CONVITE_TOKEN_KEYS` | não | — | chaves de cifragem de convites por versão (T-02) |

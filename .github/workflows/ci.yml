@@ -37,6 +37,7 @@ jobs:
       DB_HOST: localhost
       DB_PORT: '5432'
       DB_NAME: lista_mercado_test
+      DB_NAME_TEST: lista_mercado_test
       DB_USER: mercado
       DB_PASSWORD: mercado
       FUSO_HORARIO_NEGOCIO: America/Sao_Paulo
