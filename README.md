@@ -1,6 +1,6 @@
 # Lista Mercado
 
-Backend do Lista Mercado: listas de compras de mercado em grupos, produto web responsivo (uso principal no celular, dentro do mercado).
+Lista Mercado: listas de compras de mercado em grupos, produto web responsivo (uso principal no celular, dentro do mercado). Monorepo com API NestJS (`apps/api`) e frontend Vue 3 + PrimeVue (`apps/web`).
 
 Stack: NestJS (TypeScript), Sequelize, PostgreSQL, Docker, Jest e GitHub Actions. Fuso de negócio: `America/Sao_Paulo` (decisão D-13).
 
@@ -25,12 +25,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
+- Web (frontend) em `http://localhost:5173`; o nginx do container também encaminha `/api` para a API.
 - API em `http://localhost:3000`; health check em `http://localhost:3000/health` (responde 200 quando o banco está acessível).
 - PostgreSQL em `localhost:5432` (usuário, senha e banco do `.env`).
-- As migrations rodam automaticamente quando a API inicia (`npx sequelize-cli db:migrate` no comando do container).
+- As migrations rodam automaticamente quando a API inicia (`npx sequelize-cli db:migrate` no comando do container); o serviço web sobe depois que a API fica saudável.
 - Parar: `docker compose down`. Apagar também os dados do banco (volume `dados-postgres`): `docker compose down -v`.
-
-> O serviço do frontend (`apps/web`) entra no compose quando a equipe de frontend adicionar o app.
 
 ## Desenvolvimento da API sem Docker
 

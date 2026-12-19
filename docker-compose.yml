@@ -51,8 +51,16 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-# O serviço do frontend (apps/web) será adicionado ao compose pela equipe de
-# frontend, apontando o build para ./apps/web.
+  web:
+    build:
+      context: ./apps/web
+    container_name: lista-mercado-web
+    ports:
+      - '5173:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   dados-postgres:

@@ -106,3 +106,46 @@ jobs:
         if: steps.existencia.outputs.existe == 'true'
         working-directory: apps/web
         run: npm run build
+
+  smoke-compose:
+    name: Smoke Docker Compose (CA1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Validar a configuração do compose
+        run: docker compose config --quiet
+      - name: Subir PostgreSQL, API e Web (ambiente limpo, sem .env)
+        run: docker compose up --build -d
+      - name: Aguardar a API ficar saudável
+        run: |
+          for tentativa in $(seq 1 40); do
+            if curl -sf http://localhost:3000/health; then
+              echo ''
+              echo 'API saudável'
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'API não ficou saudável a tempo'
+          exit 1
+      - name: Verificar resposta do frontend
+        run: |
+          curl -sf http://localhost:5173/ > "$RUNNER_TEMP/index.html"
+          grep -q '<title>Lista Mercado</title>' "$RUNNER_TEMP/index.html"
+          echo 'Frontend respondeu com a página esperada em http://localhost:5173'
+      - name: Verificar o proxy /api (nginx para a API)
+        run: |
+          codigo=$(curl -s -o "$RUNNER_TEMP/proxy.json" -w '%{http_code}' \
+            http://localhost:5173/api/v1/verificacao-smoke)
+          echo "Status via proxy: $codigo"
+          test "$codigo" = "404"
+          grep -q 'NAO_ENCONTRADO' "$RUNNER_TEMP/proxy.json"
+          echo 'Proxy /api encaminhou para a API (formato de erro padrão)'
+      - name: Logs do ambiente (em caso de falha)
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Encerrar ambiente efêmero
+        if: always()
+        run: docker compose down -v --remove-orphans
