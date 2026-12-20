@@ -36,8 +36,9 @@ const router = createRouter({
 })
 
 /** Guarda de rotas internas (US-02 CA4): leva ao login guardando a URL de retorno. */
-router.beforeEach((para) => {
+router.beforeEach(async (para) => {
   const sessao = useSessaoStore()
+  await sessao.garantirSessaoCarregada()
   if (para.meta.exigeAutenticacao && !sessao.autenticado) {
     return { name: 'entrar', query: { retorno: para.fullPath } }
   }

@@ -14,7 +14,11 @@ export const MENSAGENS = {
   },
   auth: {
     credenciaisInvalidas: 'E-mail ou senha inválidos',
+    emailEmUso: 'Este e-mail já está em uso',
     sair: 'Sair',
+  },
+  geral: {
+    erroInesperado: 'Não foi possível concluir agora. Tente novamente.',
   },
   permissoes: {
     semPermissao: 'Você não tem permissão para esta ação.',
@@ -23,8 +27,6 @@ export const MENSAGENS = {
     expirada: 'Sua sessão expirou. Entre novamente.',
   },
   telas: {
-    integracaoPendente:
-      'Validação concluída. A conexão com o servidor entra com a integração da história correspondente.',
     inicioVazio: 'Você ainda não participa de grupos. Entre por um convite ou crie o seu.',
   },
 } as const

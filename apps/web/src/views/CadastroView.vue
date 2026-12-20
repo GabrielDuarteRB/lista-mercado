@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
-import { MENSAGENS, SENHA_MINIMA_CARACTERES } from '@/constants/mensagens'
+import { CODIGOS_ERRO, MENSAGENS, SENHA_MINIMA_CARACTERES } from '@/constants/mensagens'
+import { useSessaoStore } from '@/stores/sessao'
+import { codigoErroApi, mensagemDeCampoApi, mensagemDeErroApi } from '@/utils/erros-api'
 import { emailValido } from '@/utils/validacao'
-import { queryRetorno } from '@/utils/roteamento'
+import { destinoAposAutenticar, queryRetorno } from '@/utils/roteamento'
 
 interface FormularioCadastro {
   nome: string
@@ -19,13 +21,16 @@ interface ErrosCadastro {
   nome: string | null
   email: string | null
   senha: string | null
+  geral: string | null
 }
 
 const rota = useRoute()
+const router = useRouter()
+const sessao = useSessaoStore()
 
 const formulario = reactive<FormularioCadastro>({ nome: '', email: '', senha: '' })
-const erros = reactive<ErrosCadastro>({ nome: null, email: null, senha: null })
-const formularioValido = ref(false)
+const erros = reactive<ErrosCadastro>({ nome: null, email: null, senha: null, geral: null })
+const enviando = ref(false)
 
 function validarFormulario(): boolean {
   erros.nome = formulario.nome.trim().length > 0 ? null : MENSAGENS.campos.nomeObrigatorio
@@ -48,13 +53,38 @@ function validarSenha(): string | null {
   return formulario.senha.length < SENHA_MINIMA_CARACTERES ? MENSAGENS.campos.senhaMinima : null
 }
 
-function criarConta(): void {
-  formularioValido.value = false
+/** Aplica os erros da API: por campo (400) e e-mail em uso (409), com mensagem geral de reserva. */
+function aplicarErrosDaApi(erro: unknown): void {
+  erros.nome = mensagemDeCampoApi(erro, 'nome')
+  erros.email = mensagemDeCampoApi(erro, 'email')
+  erros.senha = mensagemDeCampoApi(erro, 'senha')
+  if (codigoErroApi(erro) === CODIGOS_ERRO.emailEmUso) {
+    erros.email = MENSAGENS.auth.emailEmUso
+  }
+  erros.geral =
+    erros.nome === null && erros.email === null && erros.senha === null
+      ? mensagemDeErroApi(erro)
+      : null
+}
+
+async function criarConta(): Promise<void> {
+  erros.geral = null
   if (!validarFormulario()) {
     return
   }
-  // TODO(US-01): integrar POST /auth/cadastro (contrato v1 congelado).
-  formularioValido.value = true
+  enviando.value = true
+  try {
+    await sessao.cadastrar({
+      nome: formulario.nome.trim(),
+      email: formulario.email.trim(),
+      senha: formulario.senha,
+    })
+    await router.push(destinoAposAutenticar(rota))
+  } catch (erro) {
+    aplicarErrosDaApi(erro)
+  } finally {
+    enviando.value = false
+  }
 }
 </script>
 
@@ -62,6 +92,16 @@ function criarConta(): void {
   <section class="cartao auth-cartao" aria-labelledby="titulo-cadastro">
     <h1 id="titulo-cadastro" class="auth-cartao__titulo">Criar conta</h1>
     <form class="auth-cartao__formulario" novalidate @submit.prevent="criarConta">
+      <Message
+        v-if="erros.geral"
+        severity="error"
+        size="small"
+        variant="simple"
+        role="alert"
+        aria-live="assertive"
+      >
+        {{ erros.geral }}
+      </Message>
       <div class="auth-cartao__campo">
         <label for="nome">Nome</label>
         <InputText
@@ -131,11 +171,8 @@ function criarConta(): void {
         </Message>
         <small>Use no mínimo {{ SENHA_MINIMA_CARACTERES }} caracteres.</small>
       </div>
-      <Button type="submit" label="Criar conta" fluid />
+      <Button type="submit" label="Criar conta" :loading="enviando" fluid />
     </form>
-    <Message v-if="formularioValido" severity="info" size="small" variant="simple">
-      {{ MENSAGENS.telas.integracaoPendente }}
-    </Message>
     <p class="auth-cartao__alternativa">
       Já tem conta?
       <RouterLink :to="{ name: 'entrar', query: queryRetorno(rota) }">Entre</RouterLink>

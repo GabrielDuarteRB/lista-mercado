@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { MENSAGENS } from '@/constants/mensagens'
-import { queryRetorno } from '@/utils/roteamento'
+import { useSessaoStore } from '@/stores/sessao'
+import { mensagemDeErroApi } from '@/utils/erros-api'
+import { destinoAposAutenticar, queryRetorno } from '@/utils/roteamento'
 
 interface FormularioLogin {
   email: string
@@ -16,13 +18,16 @@ interface FormularioLogin {
 interface ErrosLogin {
   email: string | null
   senha: string | null
+  geral: string | null
 }
 
 const rota = useRoute()
+const router = useRouter()
+const sessao = useSessaoStore()
 
 const formulario = reactive<FormularioLogin>({ email: '', senha: '' })
-const erros = reactive<ErrosLogin>({ email: null, senha: null })
-const formularioValido = ref(false)
+const erros = reactive<ErrosLogin>({ email: null, senha: null, geral: null })
+const enviando = ref(false)
 
 function validarFormulario(): boolean {
   erros.email = formulario.email.trim().length > 0 ? null : MENSAGENS.campos.emailObrigatorio
@@ -30,13 +35,20 @@ function validarFormulario(): boolean {
   return erros.email === null && erros.senha === null
 }
 
-function entrar(): void {
-  formularioValido.value = false
+async function entrar(): Promise<void> {
+  erros.geral = null
   if (!validarFormulario()) {
     return
   }
-  // TODO(US-02): integrar POST /auth/login (contrato v1 congelado) e navegar para a URL de retorno.
-  formularioValido.value = true
+  enviando.value = true
+  try {
+    await sessao.entrar({ email: formulario.email.trim(), senha: formulario.senha })
+    await router.push(destinoAposAutenticar(rota))
+  } catch (erro) {
+    erros.geral = mensagemDeErroApi(erro)
+  } finally {
+    enviando.value = false
+  }
 }
 </script>
 
@@ -44,6 +56,16 @@ function entrar(): void {
   <section class="cartao auth-cartao" aria-labelledby="titulo-entrar">
     <h1 id="titulo-entrar" class="auth-cartao__titulo">Entrar</h1>
     <form class="auth-cartao__formulario" novalidate @submit.prevent="entrar">
+      <Message
+        v-if="erros.geral"
+        severity="error"
+        size="small"
+        variant="simple"
+        role="alert"
+        aria-live="assertive"
+      >
+        {{ erros.geral }}
+      </Message>
       <div class="auth-cartao__campo">
         <label for="email">E-mail</label>
         <InputText
@@ -92,11 +114,8 @@ function entrar(): void {
           {{ erros.senha }}
         </Message>
       </div>
-      <Button type="submit" label="Entrar" fluid />
+      <Button type="submit" label="Entrar" :loading="enviando" fluid />
     </form>
-    <Message v-if="formularioValido" severity="info" size="small" variant="simple">
-      {{ MENSAGENS.telas.integracaoPendente }}
-    </Message>
     <p class="auth-cartao__alternativa">
       Não tem conta?
       <RouterLink :to="{ name: 'cadastro', query: queryRetorno(rota) }">Cadastre-se</RouterLink>
