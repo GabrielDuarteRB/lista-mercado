@@ -11,14 +11,14 @@ export const TAMANHO_MAXIMO_NOME = 120;
 
 export class CadastroDto {
   @Transform(({ value }: { value: unknown }): unknown =>
-    typeof value === 'string' && value.trim().length > 0 ? value.trim() : '',
+    typeof value === 'string' ? value.trim() : value,
   )
   @IsString({ message: 'O nome deve ser um texto' })
   @IsNotEmpty({ message: 'Informe o nome' })
   @MaxLength(TAMANHO_MAXIMO_NOME, {
     message: 'O nome deve ter no máximo 120 caracteres',
   })
-  nome!: string;
+  nome: string = '';
 
   @Transform(({ value }: { value: unknown }): unknown =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
