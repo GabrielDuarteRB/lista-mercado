@@ -20,6 +20,35 @@ function dadosUsuario(): InferCreationAttributes<UsuarioModel> {
 
 describe('Repositórios de usuário e sessão (e2e)', () => {
   let app: INestApplication;
+  const idsUsuariosDaSuite: string[] = [];
+  const idsSessoesDaSuite: string[] = [];
+  let sentinela: UsuarioModel | undefined;
+  let sessaoSentinela: SessaoModel | undefined;
+
+  async function criarUsuarioDaSuite(): Promise<UsuarioModel> {
+    const usuario = await UsuarioModel.create(dadosUsuario());
+    idsUsuariosDaSuite.push(usuario.id);
+    return usuario;
+  }
+
+  async function criarSessaoDaSuite(
+    dados: InferCreationAttributes<SessaoModel>,
+  ): Promise<SessaoModel> {
+    const sessao = await SessaoModel.create(dados);
+    idsSessoesDaSuite.push(sessao.id);
+    return sessao;
+  }
+
+  async function limparDadosDaSuite(): Promise<void> {
+    if (idsSessoesDaSuite.length > 0) {
+      await SessaoModel.unscoped().destroy({
+        where: { id: idsSessoesDaSuite },
+      });
+    }
+    if (idsUsuariosDaSuite.length > 0) {
+      await UsuarioModel.destroy({ where: { id: idsUsuariosDaSuite } });
+    }
+  }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -27,42 +56,61 @@ describe('Repositórios de usuário e sessão (e2e)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
+    sentinela = await UsuarioModel.create(dadosUsuario());
+    sessaoSentinela = await SessaoModel.create({
+      usuario_id: sentinela.id,
+      refresh_token_hash: `sentinela-${crypto.randomUUID()}`,
+      expira_em: new Date(),
+    });
   });
 
   afterAll(async () => {
-    await UsuarioModel.truncate({ cascade: true });
+    await limparDadosDaSuite();
+    if (sessaoSentinela !== undefined) {
+      await SessaoModel.unscoped().destroy({
+        where: { id: sessaoSentinela.id },
+      });
+    }
+    if (sentinela !== undefined) {
+      await UsuarioModel.destroy({ where: { id: sentinela.id } });
+    }
     await app.close();
   });
 
   it('cria usuário com id UUID e criado_em gerados pelo banco', async () => {
-    const usuario = await UsuarioModel.create(dadosUsuario());
+    const usuario = await criarUsuarioDaSuite();
     expect(usuario.id).toMatch(/^[0-9a-f-]{36}$/i);
     expect(usuario.criado_em).toBeInstanceOf(Date);
   });
 
   it('rejeita e-mail duplicado sem diferenciar maiúsculas e minúsculas', async () => {
-    const dados = dadosUsuario();
-    await UsuarioModel.create(dados);
-    await expect(
-      UsuarioModel.create({ ...dados, email: dados.email.toUpperCase() }),
-    ).rejects.toThrow(UniqueConstraintError);
-  });
-
-  it('rejeita refresh_token_hash duplicado', async () => {
-    const usuario = await UsuarioModel.create(dadosUsuario());
-    const dadosSessao = {
-      usuario_id: usuario.id,
-      refresh_token_hash: 'hash-repetido',
-      expira_em: new Date(),
-    };
-    await SessaoModel.create(dadosSessao);
-    await expect(SessaoModel.create(dadosSessao)).rejects.toThrow(
+    const usuario = await criarUsuarioDaSuite();
+    const duplicado = dadosUsuario();
+    duplicado.email = usuario.email.toUpperCase();
+    await expect(UsuarioModel.create(duplicado)).rejects.toThrow(
       UniqueConstraintError,
     );
   });
 
+  it('rejeita refresh_token_hash duplicado', async () => {
+    const usuario = await criarUsuarioDaSuite();
+    const hashRepetido = `repetido-${crypto.randomUUID()}`;
+    await criarSessaoDaSuite({
+      usuario_id: usuario.id,
+      refresh_token_hash: hashRepetido,
+      expira_em: new Date(),
+    });
+    await expect(
+      SessaoModel.create({
+        usuario_id: usuario.id,
+        refresh_token_hash: hashRepetido,
+        expira_em: new Date(),
+      }),
+    ).rejects.toThrow(UniqueConstraintError);
+  });
+
   it('exige expira_em na criação da sessão', async () => {
-    const usuario = await UsuarioModel.create(dadosUsuario());
+    const usuario = await criarUsuarioDaSuite();
     const semExpiraEm = {
       usuario_id: usuario.id,
       refresh_token_hash: crypto.randomUUID(),
@@ -83,13 +131,13 @@ describe('Repositórios de usuário e sessão (e2e)', () => {
   });
 
   it('sessão revogada fica fora da consulta padrão', async () => {
-    const usuario = await UsuarioModel.create(dadosUsuario());
-    const ativa = await SessaoModel.create({
+    const usuario = await criarUsuarioDaSuite();
+    const ativa = await criarSessaoDaSuite({
       usuario_id: usuario.id,
       refresh_token_hash: crypto.randomUUID(),
       expira_em: new Date(),
     });
-    const revogada = await SessaoModel.create({
+    const revogada = await criarSessaoDaSuite({
       usuario_id: usuario.id,
       refresh_token_hash: crypto.randomUUID(),
       expira_em: new Date(),
@@ -110,5 +158,28 @@ describe('Repositórios de usuário e sessão (e2e)', () => {
     const idsHistorico = historico.map((sessao) => sessao.id);
     expect(idsHistorico).toContain(ativa.id);
     expect(idsHistorico).toContain(revogada.id);
+  });
+
+  it('limpa apenas os dados da suíte e preserva registros preexistentes', async () => {
+    const usuario = await criarUsuarioDaSuite();
+    const sessao = await criarSessaoDaSuite({
+      usuario_id: usuario.id,
+      refresh_token_hash: crypto.randomUUID(),
+      expira_em: new Date(),
+    });
+
+    await limparDadosDaSuite();
+
+    expect(await UsuarioModel.findByPk(usuario.id)).toBeNull();
+    expect(await SessaoModel.unscoped().findByPk(sessao.id)).toBeNull();
+
+    expect(sentinela?.id).toBeDefined();
+    expect(sessaoSentinela?.id).toBeDefined();
+    const sentinelaApos = await UsuarioModel.findByPk(sentinela?.id);
+    expect(sentinelaApos?.id).toBe(sentinela?.id);
+    const sessaoSentinelaApos = await SessaoModel.unscoped().findByPk(
+      sessaoSentinela?.id,
+    );
+    expect(sessaoSentinelaApos?.id).toBe(sessaoSentinela?.id);
   });
 });
