@@ -83,6 +83,22 @@ export class VariaveisAmbiente {
   @IsOptional()
   CORS_ORIGINS: string = 'http://localhost:5173';
 
+  @IsString()
+  @IsNotEmpty()
+  AUTH_TOKEN_SEGREDO!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  @IsOptional()
+  LIMITE_TENTATIVAS_LOGIN: number = 5;
+
+  @IsInt()
+  @Min(1000)
+  @Max(24 * 60 * 60 * 1000)
+  @IsOptional()
+  JANELA_TENTATIVAS_LOGIN_MS: number = 60_000;
+
   @IsIn(['lax', 'strict', 'none'])
   @IsOptional()
   COOKIE_SAMESITE: MesmoSiteCookie = 'lax';
@@ -140,6 +156,13 @@ export function validarVariaveisAmbiente(
   if (variaveis.NODE_ENV !== AMBIENTE_TESTE && !variaveis.DB_NAME) {
     throw new Error(
       'Configuração de ambiente inválida: DB_NAME é obrigatória fora do ambiente de teste',
+    );
+  }
+  const secureEfetivo =
+    variaveis.NODE_ENV !== 'development' || variaveis.COOKIE_SECURE === 'true';
+  if (variaveis.COOKIE_SAMESITE === 'none' && !secureEfetivo) {
+    throw new Error(
+      'Configuração de ambiente inválida: COOKIE_SAMESITE=none exige Secure (NODE_ENV fora de development ou COOKIE_SECURE=true)',
     );
   }
   return variaveis;

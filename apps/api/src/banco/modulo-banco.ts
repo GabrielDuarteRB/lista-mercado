@@ -26,6 +26,7 @@ export function fabricaOpcoesBanco(
       config.get('DB_NAME_TEST', { infer: true }),
     ),
     synchronize: false,
+    autoLoadModels: true,
     logging: false,
     retryAttempts: 5,
     retryDelay: 3000,

@@ -23,7 +23,7 @@ describe('fabricaErrosValidacao', () => {
     expect(resposta).toEqual({
       statusCode: 400,
       code: CODIGOS_ERRO.ERRO_VALIDACAO,
-      message: 'Dados inválidos.',
+      message: 'Dados inválidos',
       campos: {
         nome: ['nome é obrigatório'],
         senha: ['senha curta'],
@@ -44,5 +44,15 @@ describe('fabricaErrosValidacao', () => {
     expect(resposta.campos).toEqual({
       'endereco.cidade': ['cidade é obrigatória'],
     });
+  });
+
+  it('traduz a mensagem de propriedade não permitida para PT-BR', () => {
+    const excecao = fabricaErrosValidacao([
+      criarErroValidacao('campoExtra', {
+        whitelistValidation: 'property campoExtra should not exist',
+      }),
+    ]);
+    const resposta = excecao.getResponse() as Record<string, unknown>;
+    expect(resposta.campos).toEqual({ campoExtra: ['Campo não permitido'] });
   });
 });

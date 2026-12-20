@@ -5,6 +5,7 @@ const CONFIG_BASE: Record<string, unknown> = {
   DB_USER: 'mercado',
   DB_PASSWORD: 'senha',
   DB_NAME: 'lista_mercado',
+  AUTH_TOKEN_SEGREDO: 'segredo-de-teste-unitario',
 };
 
 describe('validarVariaveisAmbiente', () => {
@@ -98,6 +99,45 @@ describe('validarVariaveisAmbiente', () => {
         FUSO_HORARIO_NEGOCIO: 'Marte/Olympus',
       }),
     ).toThrow(/FUSO_HORARIO_NEGOCIO/);
+  });
+
+  it('rejeita SameSite none sem Secure em development', () => {
+    expect(() =>
+      validarVariaveisAmbiente({
+        ...CONFIG_BASE,
+        COOKIE_SAMESITE: 'none',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SAMESITE=none exige Secure/);
+  });
+
+  it('aceita SameSite none com COOKIE_SECURE=true', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'true',
+    });
+    expect(variaveis.COOKIE_SAMESITE).toBe('none');
+  });
+
+  it('aceita SameSite none em teste mesmo sem COOKIE_SECURE', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      NODE_ENV: 'test',
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'false',
+    });
+    expect(variaveis.NODE_ENV).toBe('test');
+  });
+
+  it('aceita SameSite none em produção mesmo sem COOKIE_SECURE', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      NODE_ENV: 'production',
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'false',
+    });
+    expect(variaveis.NODE_ENV).toBe('production');
   });
 
   it('aceita fuso horário IANA válido', () => {

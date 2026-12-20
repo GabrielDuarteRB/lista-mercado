@@ -34,7 +34,7 @@ describe('FiltroExcecoesGlobal', () => {
     expect(resposta.json).toHaveBeenCalledWith({
       statusCode: 503,
       code: 'BANCO_INACESSIVEL',
-      message: 'Banco de dados indisponível.',
+      message: 'Banco de dados indisponível',
     });
   });
 
@@ -52,7 +52,7 @@ describe('FiltroExcecoesGlobal', () => {
     expect(resposta.json).toHaveBeenCalledWith({
       statusCode: 400,
       code: 'ERRO_VALIDACAO',
-      message: 'Dados inválidos.',
+      message: 'Dados inválidos',
       campos: { email: ['Informe um e-mail válido'] },
     });
   });
@@ -64,7 +64,7 @@ describe('FiltroExcecoesGlobal', () => {
     expect(resposta.json).toHaveBeenCalledWith({
       statusCode: 404,
       code: 'NAO_ENCONTRADO',
-      message: 'Recurso não encontrado.',
+      message: 'Recurso não encontrado',
     });
   });
 
@@ -75,7 +75,7 @@ describe('FiltroExcecoesGlobal', () => {
     expect(resposta.json).toHaveBeenCalledWith({
       statusCode: 500,
       code: 'ERRO_INTERNO',
-      message: 'Erro interno do servidor.',
+      message: 'Erro interno do servidor',
     });
   });
 });

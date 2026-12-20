@@ -33,7 +33,9 @@ export const PROVEDOR_CONFIGURACAO_APP: Provider = {
       .filter((origem) => origem.length > 0),
     cookies: {
       sameSite: config.get('COOKIE_SAMESITE', { infer: true }),
-      secure: config.get('COOKIE_SECURE', { infer: true }) === 'true',
+      secure:
+        config.get('NODE_ENV', { infer: true }) !== 'development' ||
+        config.get('COOKIE_SECURE', { infer: true }) === 'true',
     },
   }),
 };

@@ -95,6 +95,9 @@ Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado 
 | `CORS_ORIGINS` | não | `http://localhost:5173` | origens permitidas, separadas por vírgula |
 | `COOKIE_SAMESITE` | não | `lax` | `lax`, `strict` ou `none` |
 | `COOKIE_SECURE` | não | `false` | `true` em produção |
+| `AUTH_TOKEN_SEGREDO` | sim | — | segredo para assinar o access token (JWT); forte e exclusivo por ambiente |
+| `LIMITE_TENTATIVAS_LOGIN` | não | `5` | tentativas de login por janela (429 ao exceder) |
+| `JANELA_TENTATIVAS_LOGIN_MS` | não | `60000` | janela do throttling de login, em milissegundos |
 | `DB_HOST` | sim | — | host do PostgreSQL |
 | `DB_PORT` | não | `5432` | porta do PostgreSQL |
 | `DB_NAME` | sim | — | nome do banco |
@@ -131,3 +134,10 @@ Rotação manual (sem automação no CI):
 - Portas/interfaces para repositórios e integrações com tokens de DI tipados (`criarTokenDI`); controllers finos; regras em services.
 - Datas gravadas como `timestamptz`; regras de negócio com data usam `FUSO_HORARIO_NEGOCIO`.
 - Sem `any`; prefira `unknown` com type guard. Rotas, códigos e constantes centralizados, sem magic strings.
+
+## Padrões de dados
+
+- **IDs**: UUID v4 gerados pelo banco (`gen_random_uuid()`); datas em `timestamptz`; colunas e tabelas em português, `underscored`.
+- **Soft delete**: nenhum endpoint faz DELETE físico. Entidades com exclusão usam `paranoid: true` com `deletedAt: 'excluido_em'`. Estados que continuam visíveis no histórico (`arquivado_em`, `saiu_em`, `cancelado_em`, `revogado_em`) usam escopo explícito em vez de `paranoid`: a consulta padrão esconde os registros marcados (ex.: `SessaoModel.findAll()` não traz sessões com `revogado_em` preenchido), `scope('revogadas')` filtra só os marcados e `unscoped()` traz o histórico completo. Motivo: com `paranoid`, os `include` do Sequelize escondem registros marcados, e registros arquivados precisam aparecer no histórico (US-17).
+- **usuario**: e-mail `citext`, único no sistema sem diferenciar maiúsculas; `senha_hash` nunca em texto puro.
+- **sessao**: índice em `usuario_id`; `refresh_token_hash` único (SHA-256); `expira_em` guarda a validade absoluta de 7 dias contada a partir do login, e a rotação do refresh token não estende essa data.

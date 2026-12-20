@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import cookieParser from 'cookie-parser';
 import {
   PREFIXO_API,
   ROTAS_API,
@@ -11,6 +12,7 @@ export function configurarAplicacao(app: INestApplication): ConfiguracaoApp {
   const configuracao = app.get<ConfiguracaoApp>(CONFIGURACAO_APP, {
     strict: false,
   });
+  app.use(cookieParser());
   app.setGlobalPrefix(PREFIXO_API, { exclude: [ROTAS_API.SAUDE] });
   app.enableCors({ origin: [...configuracao.corsOrigins], credentials: true });
   app.useGlobalPipes(
