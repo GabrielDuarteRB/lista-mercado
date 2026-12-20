@@ -1,13 +1,8 @@
-import axios, {
-  AxiosError,
-  type AxiosAdapter,
-  type AxiosInstance,
-  type AxiosResponse,
-  type InternalAxiosRequestConfig,
-} from 'axios'
+import axios, { type AxiosInstance } from 'axios'
 import { http, registrarInterceptadorAuth } from '@/api/http'
 import { API_ENDPOINTS } from '@/api/endpoints'
 import { MENSAGENS } from '@/constants/mensagens'
+import { criarAdaptadorSimulado, type RespostaSimulada } from '../apoio/adaptador-simulado'
 
 /** Rotas que não disparam renovação de sessão em 401 (fonte única: endpoints do app). */
 const CAMINHOS_SEM_RENOVACAO: string[] = [
@@ -16,37 +11,6 @@ const CAMINHOS_SEM_RENOVACAO: string[] = [
   API_ENDPOINTS.auth.refresh,
   API_ENDPOINTS.auth.logout,
 ]
-
-interface RespostaSimulada {
-  status: number
-  dados?: unknown
-}
-
-function criarAdaptadorSimulado(fila: RespostaSimulada[]): AxiosAdapter {
-  return async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {
-    const resposta = fila.shift()
-    if (resposta === undefined) {
-      throw new Error('Fila de respostas vazia no adaptador simulado')
-    }
-    if (resposta.status >= 400) {
-      const respostaErro: AxiosResponse = {
-        data: resposta.dados,
-        status: resposta.status,
-        statusText: 'Erro simulado',
-        headers: {},
-        config,
-      }
-      throw new AxiosError('Erro simulado', undefined, config, undefined, respostaErro)
-    }
-    return {
-      data: resposta.dados ?? {},
-      status: resposta.status,
-      statusText: 'OK',
-      headers: {},
-      config,
-    }
-  }
-}
 
 function criarDependencias(renovarComSucesso: boolean) {
   return {
