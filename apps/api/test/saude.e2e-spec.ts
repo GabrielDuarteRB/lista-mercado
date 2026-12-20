@@ -63,7 +63,7 @@ describe('Saúde (e2e)', () => {
         expect(corpo).toEqual({
           statusCode: 404,
           code: 'NAO_ENCONTRADO',
-          message: 'Recurso não encontrado.',
+          message: 'Recurso não encontrado',
         });
       }));
 });
