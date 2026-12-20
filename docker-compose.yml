@@ -33,6 +33,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTH_TOKEN_SEGREDO: ${AUTH_TOKEN_SEGREDO:-segredo-de-desenvolvimento-troque-me}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-lista_mercado}

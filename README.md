@@ -95,6 +95,7 @@ Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado 
 | `CORS_ORIGINS` | não | `http://localhost:5173` | origens permitidas, separadas por vírgula |
 | `COOKIE_SAMESITE` | não | `lax` | `lax`, `strict` ou `none` |
 | `COOKIE_SECURE` | não | `false` | `true` em produção |
+| `AUTH_TOKEN_SEGREDO` | sim | — | segredo para assinar o access token (JWT); forte e exclusivo por ambiente |
 | `DB_HOST` | sim | — | host do PostgreSQL |
 | `DB_PORT` | não | `5432` | porta do PostgreSQL |
 | `DB_NAME` | sim | — | nome do banco |

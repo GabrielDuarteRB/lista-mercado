@@ -5,6 +5,7 @@ const CONFIG_BASE: Record<string, unknown> = {
   DB_USER: 'mercado',
   DB_PASSWORD: 'senha',
   DB_NAME: 'lista_mercado',
+  AUTH_TOKEN_SEGREDO: 'segredo-de-teste-unitario',
 };
 
 describe('validarVariaveisAmbiente', () => {

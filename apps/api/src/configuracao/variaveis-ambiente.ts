@@ -83,6 +83,10 @@ export class VariaveisAmbiente {
   @IsOptional()
   CORS_ORIGINS: string = 'http://localhost:5173';
 
+  @IsString()
+  @IsNotEmpty()
+  AUTH_TOKEN_SEGREDO!: string;
+
   @IsIn(['lax', 'strict', 'none'])
   @IsOptional()
   COOKIE_SAMESITE: MesmoSiteCookie = 'lax';
