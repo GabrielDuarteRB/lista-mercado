@@ -162,6 +162,27 @@ describe('Cadastro (e2e)', () => {
       'nome',
       'senha',
     ]);
+    expect(corpo.campos?.nome).toEqual(['Informe o nome']);
+  });
+
+  it('rejeita nome omitido com a mensagem obrigatória exata', async () => {
+    const resposta = await request(app.getHttpServer())
+      .post(rotaCadastro())
+      .send({ email: emailAleatorio(), senha: 'senha123' })
+      .expect(400);
+
+    const corpo = resposta.body as CorpoErroValidacao;
+    expect(corpo.campos?.nome).toEqual(['Informe o nome']);
+  });
+
+  it('rejeita nome vazio com a mensagem obrigatória exata', async () => {
+    const resposta = await request(app.getHttpServer())
+      .post(rotaCadastro())
+      .send({ nome: '   ', email: emailAleatorio(), senha: 'senha123' })
+      .expect(400);
+
+    const corpo = resposta.body as CorpoErroValidacao;
+    expect(corpo.campos?.nome).toEqual(['Informe o nome']);
   });
 
   it('rejeita senha curta com a regra no campo senha', async () => {
