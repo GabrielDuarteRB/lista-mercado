@@ -96,6 +96,8 @@ Copie `.env.example` para `.env` na raiz e ajuste. O `.env` nunca é versionado 
 | `COOKIE_SAMESITE` | não | `lax` | `lax`, `strict` ou `none` |
 | `COOKIE_SECURE` | não | `false` | `true` em produção |
 | `AUTH_TOKEN_SEGREDO` | sim | — | segredo para assinar o access token (JWT); forte e exclusivo por ambiente |
+| `LIMITE_TENTATIVAS_LOGIN` | não | `5` | tentativas de login por janela (429 ao exceder) |
+| `JANELA_TENTATIVAS_LOGIN_MS` | não | `60000` | janela do throttling de login, em milissegundos |
 | `DB_HOST` | sim | — | host do PostgreSQL |
 | `DB_PORT` | não | `5432` | porta do PostgreSQL |
 | `DB_NAME` | sim | — | nome do banco |

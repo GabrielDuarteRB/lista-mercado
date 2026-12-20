@@ -32,7 +32,15 @@ describe('ConfiguracaoApp (cookies)', () => {
     expect(configuracao.cookies.secure).toBe(true);
   });
 
-  it('usa COOKIE_SECURE fora de produção', () => {
+  it('força Secure em teste mesmo com COOKIE_SECURE=false', () => {
+    const configuracao = carregarConfiguracao({
+      NODE_ENV: 'test',
+      COOKIE_SECURE: 'false',
+    });
+    expect(configuracao.cookies.secure).toBe(true);
+  });
+
+  it('usa COOKIE_SECURE em development', () => {
     expect(
       carregarConfiguracao({ NODE_ENV: 'development', COOKIE_SECURE: 'true' })
         .cookies.secure,

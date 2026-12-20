@@ -34,7 +34,7 @@ export const PROVEDOR_CONFIGURACAO_APP: Provider = {
     cookies: {
       sameSite: config.get('COOKIE_SAMESITE', { infer: true }),
       secure:
-        config.get('NODE_ENV', { infer: true }) === 'production' ||
+        config.get('NODE_ENV', { infer: true }) !== 'development' ||
         config.get('COOKIE_SECURE', { infer: true }) === 'true',
     },
   }),
