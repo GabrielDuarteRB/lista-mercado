@@ -88,6 +88,7 @@ describe('ServicoSessao', () => {
           ? sessaoValida()
           : null,
       );
+      repositorioSessoes.atualizarRefreshToken.mockResolvedValue(1);
       repositorioUsuarios.buscarPorId.mockResolvedValue({ ...USUARIO });
 
       const resultado = await criarServico().renovar('refresh-valido');
@@ -102,6 +103,18 @@ describe('ServicoSessao', () => {
       expect(hashNovo).toMatch(/^[0-9a-f]{64}$/);
       expect(resultado.refreshToken).not.toBe('refresh-valido');
       expect(resultado.restanteRefreshMs).toBeGreaterThan(0);
+    });
+
+    it('rejeita quando a rotação atômica não atualiza exatamente uma sessão', async () => {
+      repositorioSessoes.buscarPorHash.mockResolvedValue(sessaoValida());
+      repositorioUsuarios.buscarPorId.mockResolvedValue({ ...USUARIO });
+      repositorioSessoes.atualizarRefreshToken.mockResolvedValue(0);
+
+      const promessa = criarServico().renovar('refresh-valido');
+
+      await expect(promessa).rejects.toMatchObject({
+        codigo: 'SESSAO_EXPIRADA',
+      });
     });
 
     it('rejeita refresh token desconhecido com SESSAO_EXPIRADA', async () => {

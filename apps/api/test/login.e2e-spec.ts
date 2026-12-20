@@ -252,6 +252,41 @@ describe('Login, sessão e logout (e2e)', () => {
     });
   });
 
+  it('permite apenas uma renovação concorrente com o mesmo refresh', async () => {
+    const usuarioId = await criarUsuario();
+    const refresh = await criarSessaoNoBanco(
+      usuarioId,
+      new Date(Date.now() + 60 * 60 * 1000),
+    );
+
+    const [primeira, segunda] = await Promise.all([
+      request(app.getHttpServer())
+        .post(rota('refresh'))
+        .set('Cookie', `refresh_token=${refresh}`),
+      request(app.getHttpServer())
+        .post(rota('refresh'))
+        .set('Cookie', `refresh_token=${refresh}`),
+    ]);
+
+    const codigos = [primeira.status, segunda.status].sort();
+    expect(codigos).toEqual([200, 401]);
+
+    const vencedora = primeira.status === 200 ? primeira : segunda;
+    const cookiesVencedor = (vencedora.headers['set-cookie'] ?? []) as string[];
+    const refreshVencedor = valorCookie(cookiesVencedor, 'refresh_token');
+
+    const sessaoVencedora = await SessaoModel.unscoped().findOne({
+      where: { refresh_token_hash: hashDe(refreshVencedor) },
+    });
+    expect(sessaoVencedora).not.toBeNull();
+    expect(sessaoVencedora?.revogado_em).toBeNull();
+
+    const sessaoAntiga = await SessaoModel.unscoped().findOne({
+      where: { refresh_token_hash: hashDe(refresh) },
+    });
+    expect(sessaoAntiga).toBeNull();
+  });
+
   it('encerra a sessão no logout, limpa cookies e bloqueia o refresh', async () => {
     const usuarioId = await criarUsuario();
     const refresh = await criarSessaoNoBanco(

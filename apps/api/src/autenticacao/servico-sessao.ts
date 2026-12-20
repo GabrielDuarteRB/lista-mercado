@@ -61,10 +61,16 @@ export class ServicoSessao {
     }
 
     const novoRefresh = this.servicoTokens.gerarRefreshToken();
-    await this.repositorioSessoes.atualizarRefreshToken(
+    const atualizadas = await this.repositorioSessoes.atualizarRefreshToken(
       this.servicoTokens.hashRefreshToken(refreshToken ?? ''),
       novoRefresh.hash,
     );
+    if (atualizadas !== 1) {
+      throw new ExcecaoNegocio(
+        CODIGOS_ERRO.SESSAO_EXPIRADA,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
 
     const restanteRefreshMs = sessao.expira_em.getTime() - Date.now();
     return {
