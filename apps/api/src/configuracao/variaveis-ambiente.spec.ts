@@ -101,7 +101,7 @@ describe('validarVariaveisAmbiente', () => {
     ).toThrow(/FUSO_HORARIO_NEGOCIO/);
   });
 
-  it('rejeita SameSite none sem Secure fora de produção', () => {
+  it('rejeita SameSite none sem Secure em development', () => {
     expect(() =>
       validarVariaveisAmbiente({
         ...CONFIG_BASE,
@@ -118,6 +118,16 @@ describe('validarVariaveisAmbiente', () => {
       COOKIE_SECURE: 'true',
     });
     expect(variaveis.COOKIE_SAMESITE).toBe('none');
+  });
+
+  it('aceita SameSite none em teste mesmo sem COOKIE_SECURE', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      NODE_ENV: 'test',
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'false',
+    });
+    expect(variaveis.NODE_ENV).toBe('test');
   });
 
   it('aceita SameSite none em produção mesmo sem COOKIE_SECURE', () => {

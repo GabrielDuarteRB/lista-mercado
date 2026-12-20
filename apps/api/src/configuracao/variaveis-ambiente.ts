@@ -159,10 +159,10 @@ export function validarVariaveisAmbiente(
     );
   }
   const secureEfetivo =
-    variaveis.NODE_ENV === 'production' || variaveis.COOKIE_SECURE === 'true';
+    variaveis.NODE_ENV !== 'development' || variaveis.COOKIE_SECURE === 'true';
   if (variaveis.COOKIE_SAMESITE === 'none' && !secureEfetivo) {
     throw new Error(
-      'Configuração de ambiente inválida: COOKIE_SAMESITE=none exige Secure (NODE_ENV=production ou COOKIE_SECURE=true)',
+      'Configuração de ambiente inválida: COOKIE_SAMESITE=none exige Secure (NODE_ENV fora de development ou COOKIE_SECURE=true)',
     );
   }
   return variaveis;
