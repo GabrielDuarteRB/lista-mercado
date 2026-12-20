@@ -146,5 +146,12 @@ export function validarVariaveisAmbiente(
       'Configuração de ambiente inválida: DB_NAME é obrigatória fora do ambiente de teste',
     );
   }
+  const secureEfetivo =
+    variaveis.NODE_ENV === 'production' || variaveis.COOKIE_SECURE === 'true';
+  if (variaveis.COOKIE_SAMESITE === 'none' && !secureEfetivo) {
+    throw new Error(
+      'Configuração de ambiente inválida: COOKIE_SAMESITE=none exige Secure (NODE_ENV=production ou COOKIE_SECURE=true)',
+    );
+  }
   return variaveis;
 }

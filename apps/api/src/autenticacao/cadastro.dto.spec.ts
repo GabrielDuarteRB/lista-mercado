@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { CadastroDto } from './dto/cadastro.dto';
+import { CadastroDto, TAMANHO_MAXIMO_NOME } from './dto/cadastro.dto';
 
 describe('CadastroDto', () => {
   it('normaliza nome e e-mail (trim e minúsculas)', () => {
@@ -25,9 +25,9 @@ describe('CadastroDto', () => {
   it('rejeita campos vazios com mensagens em PT-BR', () => {
     const dto = plainToInstance(CadastroDto, {});
     const mensagens = agruparMensagens(dto);
-    expect(mensagens).toContain('Informe o nome.');
-    expect(mensagens).toContain('Informe um e-mail válido.');
-    expect(mensagens).toContain('A senha deve ter no mínimo 6 caracteres.');
+    expect(mensagens).toContain('Informe o nome');
+    expect(mensagens).toContain('Informe um e-mail válido');
+    expect(mensagens).toContain('A senha deve ter no mínimo 6 caracteres');
   });
 
   it('rejeita senha curta com a regra no campo senha', () => {
@@ -37,7 +37,17 @@ describe('CadastroDto', () => {
       senha: '123',
     });
     const mensagens = agruparMensagens(dto);
-    expect(mensagens).toContain('A senha deve ter no mínimo 6 caracteres.');
+    expect(mensagens).toContain('A senha deve ter no mínimo 6 caracteres');
+  });
+
+  it('rejeita nome acima do tamanho máximo da coluna', () => {
+    const dto = plainToInstance(CadastroDto, {
+      nome: 'a'.repeat(TAMANHO_MAXIMO_NOME + 1),
+      email: 'ana@teste.com',
+      senha: 'senha123',
+    });
+    const mensagens = agruparMensagens(dto);
+    expect(mensagens).toContain('O nome deve ter no máximo 120 caracteres');
   });
 
   it('rejeita e-mail com formato inválido', () => {
@@ -47,7 +57,7 @@ describe('CadastroDto', () => {
       senha: 'senha123',
     });
     const mensagens = agruparMensagens(dto);
-    expect(mensagens).toContain('Informe um e-mail válido.');
+    expect(mensagens).toContain('Informe um e-mail válido');
   });
 });
 

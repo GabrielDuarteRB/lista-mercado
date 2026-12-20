@@ -101,6 +101,35 @@ describe('validarVariaveisAmbiente', () => {
     ).toThrow(/FUSO_HORARIO_NEGOCIO/);
   });
 
+  it('rejeita SameSite none sem Secure fora de produção', () => {
+    expect(() =>
+      validarVariaveisAmbiente({
+        ...CONFIG_BASE,
+        COOKIE_SAMESITE: 'none',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SAMESITE=none exige Secure/);
+  });
+
+  it('aceita SameSite none com COOKIE_SECURE=true', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'true',
+    });
+    expect(variaveis.COOKIE_SAMESITE).toBe('none');
+  });
+
+  it('aceita SameSite none em produção mesmo sem COOKIE_SECURE', () => {
+    const variaveis = validarVariaveisAmbiente({
+      ...CONFIG_BASE,
+      NODE_ENV: 'production',
+      COOKIE_SAMESITE: 'none',
+      COOKIE_SECURE: 'false',
+    });
+    expect(variaveis.NODE_ENV).toBe('production');
+  });
+
   it('aceita fuso horário IANA válido', () => {
     const variaveis = validarVariaveisAmbiente({
       ...CONFIG_BASE,

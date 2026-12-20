@@ -10,6 +10,7 @@ import {
   ROTAS_API,
 } from '../src/compartilhado/constantes/constantes-api';
 import { configurarAplicacao } from '../src/configuracao/configurar-aplicacao';
+import { ServicoTokens } from '../src/autenticacao/servico-tokens';
 import { SessaoModel } from '../src/sessoes/sessao.model';
 import { UsuarioModel } from '../src/usuarios/usuario.model';
 
@@ -41,6 +42,7 @@ function valorCookie(cookie: string | undefined): string {
 
 describe('Cadastro (e2e)', () => {
   let app: INestApplication<App>;
+  let appComFalha: INestApplication<App> | undefined;
   const idsUsuariosDaSuite: string[] = [];
 
   beforeAll(async () => {
@@ -58,6 +60,9 @@ describe('Cadastro (e2e)', () => {
         where: { usuario_id: idsUsuariosDaSuite },
       });
       await UsuarioModel.destroy({ where: { id: idsUsuariosDaSuite } });
+    }
+    if (appComFalha !== undefined) {
+      await appComFalha.close();
     }
     await app.close();
   });
@@ -140,7 +145,7 @@ describe('Cadastro (e2e)', () => {
     expect(resposta.body).toEqual({
       statusCode: 409,
       code: 'EMAIL_EM_USO',
-      message: 'Este e-mail já está em uso.',
+      message: 'Este e-mail já está em uso',
     });
   });
 
@@ -167,7 +172,7 @@ describe('Cadastro (e2e)', () => {
 
     const corpo = resposta.body as CorpoErroValidacao;
     expect(corpo.campos?.senha).toContain(
-      'A senha deve ter no mínimo 6 caracteres.',
+      'A senha deve ter no mínimo 6 caracteres',
     );
   });
 
@@ -178,6 +183,98 @@ describe('Cadastro (e2e)', () => {
       .expect(400);
 
     const corpo = resposta.body as CorpoErroValidacao;
-    expect(corpo.campos?.email).toContain('Informe um e-mail válido.');
+    expect(corpo.campos?.email).toContain('Informe um e-mail válido');
+  });
+
+  it('rejeita nome acima do tamanho máximo com 400', async () => {
+    const resposta = await request(app.getHttpServer())
+      .post(rotaCadastro())
+      .send({
+        nome: 'a'.repeat(121),
+        email: emailAleatorio(),
+        senha: 'senha123',
+      })
+      .expect(400);
+
+    const corpo = resposta.body as CorpoErroValidacao;
+    expect(corpo.campos?.nome).toContain(
+      'O nome deve ter no máximo 120 caracteres',
+    );
+  });
+
+  it('rejeita propriedade extra com mensagem em PT-BR', async () => {
+    const resposta = await request(app.getHttpServer())
+      .post(rotaCadastro())
+      .send({
+        nome: 'Ana Teste',
+        email: emailAleatorio(),
+        senha: 'senha123',
+        campoExtra: 'qualquer coisa',
+      })
+      .expect(400);
+
+    const corpo = resposta.body as CorpoErroValidacao;
+    expect(corpo.campos?.campoExtra).toContain('Campo não permitido');
+  });
+
+  describe('quando a criação da sessão falha', () => {
+    const hashFixo = `hash-fixo-${crypto.randomUUID()}`;
+
+    beforeAll(async () => {
+      const moduleRef = await Test.createTestingModule({
+        imports: [AppModule],
+      })
+        .overrideProvider(ServicoTokens)
+        .useValue({
+          gerarAccessToken: () => 'access-token-de-teste',
+          gerarRefreshToken: () => ({
+            token: 'refresh-token-de-teste',
+            hash: hashFixo,
+            expiraEm: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          }),
+        })
+        .compile();
+      appComFalha = moduleRef.createNestApplication();
+      configurarAplicacao(appComFalha);
+      await appComFalha.init();
+    });
+
+    it('não deixa usuário parcial quando a sessão não pode ser criada', async () => {
+      const emailPrimeiro = emailAleatorio();
+      const respostaPrimeiro = await request(appComFalha.getHttpServer())
+        .post(rotaCadastro())
+        .send({
+          nome: 'Primeiro Usuário',
+          email: emailPrimeiro,
+          senha: 'senha123',
+        })
+        .expect(201);
+      idsUsuariosDaSuite.push(
+        (respostaPrimeiro.body as CorpoCadastro).usuario.id,
+      );
+
+      const emailSegundo = emailAleatorio();
+      await request(appComFalha.getHttpServer())
+        .post(rotaCadastro())
+        .send({
+          nome: 'Segundo Usuário',
+          email: emailSegundo,
+          senha: 'senha123',
+        })
+        .expect(500);
+
+      const usuarioParcial = await UsuarioModel.findOne({
+        where: { email: emailSegundo },
+      });
+      expect(usuarioParcial).toBeNull();
+
+      const sessoes = await SessaoModel.unscoped().findAll({
+        where: { refresh_token_hash: hashFixo },
+      });
+      expect(sessoes).toHaveLength(1);
+      expect(sessoes[0].usuario_id).toBe(
+        (respostaPrimeiro.body as CorpoCadastro).usuario.id,
+      );
+    });
   });
 });
