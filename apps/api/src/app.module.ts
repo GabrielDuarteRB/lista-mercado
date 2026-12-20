@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER } from '@nestjs/core';
+import { ModelosModule } from './banco/modelos.module';
 import { BancoModule } from './banco/modulo-banco';
 import { FiltroExcecoesGlobal } from './compartilhado/erros/filtro-excecoes-global';
 import { PROVEDOR_CONFIGURACAO_APP } from './configuracao/configuracao-app';
@@ -21,6 +22,7 @@ const CAMINHOS_ENV = [
       validate: validarVariaveisAmbiente,
     }),
     BancoModule,
+    ModelosModule,
     SaudeModule,
   ],
   providers: [
