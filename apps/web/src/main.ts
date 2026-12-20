@@ -6,10 +6,8 @@ import ToastService from 'primevue/toastservice'
 
 import App from './App.vue'
 import router from './router'
-import { API_ENDPOINTS } from './api/endpoints'
-import { http, registrarInterceptadorAuth } from './api/http'
+import { configurarInterceptadorSessao } from './api/interceptador'
 import { localePtBr } from './config/locale-pt-br'
-import { notificar } from './services/notificacao'
 import { presetMercado } from './themes/preset'
 
 import './assets/base.css'
@@ -28,18 +26,6 @@ app.use(PrimeVue, {
 app.use(ToastService)
 app.use(ConfirmationService)
 
-registrarInterceptadorAuth(http, {
-  renovarSessao: () =>
-    http
-      .post(API_ENDPOINTS.auth.refresh)
-      .then(() => true)
-      .catch(() => false),
-  irParaLogin: () => {
-    void router.push({ name: 'entrar' })
-  },
-  notificarSemPermissao: (mensagem) => {
-    notificar({ severidade: 'warn', titulo: mensagem })
-  },
-})
+configurarInterceptadorSessao(router)
 
 app.mount('#app')

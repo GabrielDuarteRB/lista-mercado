@@ -16,11 +16,17 @@ const ITENS_MENU: ItemMenu[] = [{ rotulo: 'Início', destino: { name: 'inicio' }
 const router = useRouter()
 const sessao = useSessaoStore()
 const menuAberto = ref(false)
+const enviandoSaida = ref(false)
 
-function sair(): void {
-  // TODO(US-02): chamar POST /auth/logout quando o contrato for congelado.
-  sessao.limpar()
-  void router.push({ name: 'entrar' })
+async function sair(): Promise<void> {
+  // US-02 CA3: revoga a sessão no servidor (POST /auth/logout) e volta ao login.
+  enviandoSaida.value = true
+  try {
+    await sessao.sair()
+  } finally {
+    enviandoSaida.value = false
+    void router.push({ name: 'entrar' })
+  }
 }
 </script>
 
@@ -50,6 +56,7 @@ function sair(): void {
         :label="MENSAGENS.auth.sair"
         severity="secondary"
         variant="text"
+        :loading="enviandoSaida"
         aria-label="Sair da conta"
         @click="sair"
       />

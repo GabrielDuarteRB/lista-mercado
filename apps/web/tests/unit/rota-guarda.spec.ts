@@ -1,9 +1,16 @@
 import { createPinia, setActivePinia } from 'pinia'
+import { obterSessao } from '@/api/auth'
 import router from '@/router'
-import { useSessaoStore } from '@/stores/sessao'
+
+jest.mock('@/api/auth')
+
+const obterSessaoMock = jest.mocked(obterSessao)
+const usuario = { id: '1', nome: 'Ana', email: 'ana@exemplo.com' }
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  obterSessaoMock.mockReset()
+  obterSessaoMock.mockRejectedValue(new Error('sem sessão'))
 })
 
 describe('guarda de rotas', () => {
@@ -20,8 +27,8 @@ describe('guarda de rotas', () => {
     expect(router.currentRoute.value.query.retorno).toBe('/app')
   })
 
-  it('mantém a rota interna quando há sessão', async () => {
-    useSessaoStore().definirUsuario({ id: '1', nome: 'Ana', email: 'ana@exemplo.com' })
+  it('mantém a rota interna quando /auth/me devolve a sessão', async () => {
+    obterSessaoMock.mockResolvedValue(usuario)
 
     await router.push('/app')
 
@@ -29,10 +36,18 @@ describe('guarda de rotas', () => {
   })
 
   it('leva usuário autenticado de /entrar para o início', async () => {
-    useSessaoStore().definirUsuario({ id: '1', nome: 'Ana', email: 'ana@exemplo.com' })
+    obterSessaoMock.mockResolvedValue(usuario)
 
     await router.push('/entrar')
 
     expect(router.currentRoute.value.name).toBe('inicio')
+  })
+
+  it('consulta /auth/me ao avaliar a rota', async () => {
+    obterSessaoMock.mockResolvedValue(usuario)
+
+    await router.push('/entrar')
+
+    expect(obterSessaoMock).toHaveBeenCalledTimes(1)
   })
 })
