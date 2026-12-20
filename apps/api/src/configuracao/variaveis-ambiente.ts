@@ -87,6 +87,18 @@ export class VariaveisAmbiente {
   @IsNotEmpty()
   AUTH_TOKEN_SEGREDO!: string;
 
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  @IsOptional()
+  LIMITE_TENTATIVAS_LOGIN: number = 5;
+
+  @IsInt()
+  @Min(1000)
+  @Max(24 * 60 * 60 * 1000)
+  @IsOptional()
+  JANELA_TENTATIVAS_LOGIN_MS: number = 60_000;
+
   @IsIn(['lax', 'strict', 'none'])
   @IsOptional()
   COOKIE_SAMESITE: MesmoSiteCookie = 'lax';

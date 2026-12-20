@@ -20,6 +20,15 @@ export class ServicoTokens {
     });
   }
 
+  verificarAccessToken(token: string): string | null {
+    try {
+      const decodificado = jwt.verify(token, this.segredo()) as jwt.JwtPayload;
+      return typeof decodificado.sub === 'string' ? decodificado.sub : null;
+    } catch {
+      return null;
+    }
+  }
+
   gerarRefreshToken(): {
     token: string;
     hash: string;

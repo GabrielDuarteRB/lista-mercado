@@ -11,7 +11,7 @@ export const TAMANHO_MAXIMO_NOME = 120;
 
 export class CadastroDto {
   @Transform(({ value }: { value: unknown }): unknown =>
-    typeof value === 'string' ? value.trim() : value,
+    typeof value === 'string' && value.trim().length > 0 ? value.trim() : '',
   )
   @IsString({ message: 'O nome deve ser um texto' })
   @IsNotEmpty({ message: 'Informe o nome' })

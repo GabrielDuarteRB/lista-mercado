@@ -5,6 +5,7 @@ import { SessaoModel } from '../../sessoes/sessao.model';
 import { UsuarioModel } from '../../usuarios/usuario.model';
 import type {
   ContaCriada,
+  DadosNovaSessao,
   DadosNovoUsuario,
   DadosSessaoCadastro,
   RepositorioCadastro,
@@ -36,5 +37,9 @@ export class RepositorioCadastroSequelize implements RepositorioCadastro {
       );
       return { usuario: novoUsuario, sessao: novaSessao };
     });
+  }
+
+  criarSessaoParaUsuario(dados: DadosNovaSessao): Promise<SessaoModel> {
+    return SessaoModel.create({ ...dados });
   }
 }
